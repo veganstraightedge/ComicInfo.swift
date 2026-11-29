@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-11-28
+
+### Added
+
+- **`MetadataSource.issue(at:)`**: the issue whose page on the database's site is a URL, such as one a person pasted, read with no search. It's `nil` for a URL that isn't one of the source's issue pages, and for sources that don't implement it.
+- **`[any MetadataSource].issue(at:)`**: the issue at a URL, read by the first source that owns it, with that source.
+
 ## [1.10.1] - 2026-11-26
 
 ### Fixed

@@ -40,5 +40,28 @@ extension ComicInfo {
     ///
     /// Combine it with what the comic already has using `Issue.fillingBlanks(from:)`.
     func issue(for match: ComicInfo.Match) async throws -> ComicInfo.Issue
+
+    /// Everything this database knows about the issue whose page on its site is `url`, as an
+    /// issue, or `nil` when `url` isn't one of its issue pages.
+    ///
+    /// A source that doesn't implement it reads no URLs.
+    func issue(at url: URL) async throws -> ComicInfo.Issue?
+  }
+}
+
+extension ComicInfo.MetadataSource {
+  public func issue(at url: URL) async throws -> ComicInfo.Issue? { nil }
+}
+
+extension Array where Element == any ComicInfo.MetadataSource {
+  /// The issue at `url`, read by the first source that owns it, with that source, or `nil` when
+  /// none of them do.
+  public func issue(at url: URL) async throws -> (source: any ComicInfo.MetadataSource, issue: ComicInfo.Issue)? {
+    for source in self {
+      if let issue = try await source.issue(at: url) {
+        return (source, issue)
+      }
+    }
+    return nil
   }
 }
