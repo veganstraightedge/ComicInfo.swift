@@ -72,12 +72,54 @@ extension ComicInfo {
       return parts.filter { !$0.isEmpty }.joined(separator: " ")
     }
 
+    /// The issue a name in canonical form describes, with only the details the name has: series,
+    /// volume, number, year and publisher.
+    ///
+    /// Clean a name first to read one that isn't: `cleaner.parse(cleaner.clean(name))`.
+    /// - The series is the name without the parts below, with ", The" moved back to the front:
+    ///   `Sandman, The` is `The Sandman`. Anything else in the name, such as `@Adult`, stays in it.
+    /// - The volume is the first whole `v02`. One with a decimal, `v01.5`, stays in the series.
+    /// - The number is read as `clean(_:)` finds it, without leading zeros: `001` is `1`, `000.5`
+    ///   is `0.5`.
+    /// - The year is the first `(yyyy)`.
+    /// - The publisher is the first `[Publisher]`, by its canonical name when it is one of the
+    ///   `publishers` or their aliases.
+    ///
+    /// Filling `{series:sort} v{volume:2} {number:3} ({year})` from the issue gives the name back.
+    public func parse(_ name: String) -> Issue {
+      let text = Self.collapsed(name).trimmingCharacters(in: .whitespacesAndNewlines)
+      let year = text.firstMatch(of: Self.year)?.1
+      let volume = text.firstMatch(of: Self.wholeVolume)?.1
+      let number = text.firstMatch(of: Self.number)?.1 ?? text.firstMatch(of: Self.hashNumber)?.1
+      let bracketed = text.firstMatch(of: Self.publisher)
+
+      var withoutPublisher = text
+      if let bracketed { withoutPublisher.removeSubrange(bracketed.range) }
+      let series = Self.series(
+        in: withoutPublisher, removingVolume: volume != nil, removingNumber: number != nil, removingYear: year != nil,
+        volumePattern: Self.wholeVolume)
+      let naturalSeries = ComicInfo.SeriesName(series).natural
+      let publisher = bracketed.map { String($0.1).trimmingCharacters(in: .whitespaces) } ?? ""
+
+      return Issue(
+        number: number.map { Self.unpadded(String($0)) },
+        publisher: publisher.isEmpty ? nil : canonicalPublisher(publisher),
+        series: naturalSeries.isEmpty ? nil : naturalSeries,
+        volume: volume.flatMap { Int($0) },
+        year: year.flatMap { Int($0) }
+      )
+    }
+
     // MARK: - Patterns
 
     private static var year: Regex<(Substring, Substring)> { ascii(/\((\d{4})\)/) }
     private static var volume: Regex<(Substring, Substring)> { ascii(/\bv(\d+(?:\.\d+)?)\b/.ignoresCase()) }
     private static var number: Regex<(Substring, Substring)> { ascii(/\b(\d{3}(?:\.\d+)?)\b/) }
     private static var hashNumber: Regex<(Substring, Substring)> { ascii(/#(\d+(?:\.\d+)?)\b/) }
+
+    /// A volume without a decimal, for `parse(_:)`: an issue's volume is a whole number.
+    private static var wholeVolume: Regex<(Substring, Substring)> { ascii(/\bv(\d+)\b(?!\.\d)/.ignoresCase()) }
+    private static var publisher: Regex<(Substring, Substring)> { ascii(/\[([^\]]+)\]/) }
 
     /// A pattern read the way Ruby reads it: `\d` and `\s` are ASCII, and `\b` is between a word
     /// character and anything else.
@@ -149,10 +191,11 @@ extension ComicInfo {
 
     /// What's left of the name once its volume, number and year are taken out.
     private static func series(
-      in text: String, removingVolume: Bool, removingNumber: Bool, removingYear: Bool
+      in text: String, removingVolume: Bool, removingNumber: Bool, removingYear: Bool,
+      volumePattern: Regex<(Substring, Substring)> = volume
     ) -> String {
       var series = text
-      if removingVolume { series = series.replacing(volume, with: "") }
+      if removingVolume { series = series.replacing(volumePattern, with: "") }
       if removingNumber { series = series.replacing(number, with: "").replacing(hashNumber, with: "") }
       if removingYear { series = series.replacing(year, with: "") }
       series = series.replacingOccurrences(of: " () - ", with: " ").replacingOccurrences(of: " () ", with: " ")
@@ -160,7 +203,23 @@ extension ComicInfo {
       return collapsed(series).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// The publisher by its canonical name, when it's one of the publishers or an alias of one.
+    private func canonicalPublisher(_ publisher: String) -> String {
+      func same(_ name: String) -> Bool { name.caseInsensitiveCompare(publisher) == .orderedSame }
+
+      if let known = publishers.first(where: same) { return known }
+      let canonicalName = publisherAliases.keys.sorted().first { publisherAliases[$0, default: []].contains(where: same) }
+      return canonicalName ?? publisher
+    }
+
     // MARK: - Text
+
+    /// A number without the zeros its whole number starts with: `001` to `1`, `000.5` to `0.5`.
+    private static func unpadded(_ number: String) -> String {
+      let parts = number.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+      let whole = wholeNumber(parts[0])
+      return parts.count > 1 ? "\(whole).\(parts[1])" : whole
+    }
 
     private static func trimmed(_ values: [String]) -> [String] {
       values.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }

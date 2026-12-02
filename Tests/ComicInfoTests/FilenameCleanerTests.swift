@@ -163,4 +163,106 @@ struct FilenameCleanerTests {
     #expect(cleaner.clean("001 (2012)") == "001 (2012)")
     #expect(cleaner.clean("").isEmpty)
   }
+
+  // MARK: - parse
+
+  @Test func testParseReadsTheSeriesVolumeNumberAndYear() {
+    let issue = cleaner.parse("Sandman, The v02 001 (1989)")
+    #expect(issue.series == "The Sandman")
+    #expect(issue.volume == 2)
+    #expect(issue.number == "1")
+    #expect(issue.year == 1989)
+  }
+
+  @Test func testParseReadsAVolumePaddedWithZeros() {
+    #expect(cleaner.parse("Saga v08 001").volume == 8)
+    #expect(cleaner.parse("Saga v09 001").volume == 9)
+  }
+
+  @Test func testParseLeavesOutWhatTheNameLacks() {
+    let issue = cleaner.parse("Art of Moebius, The")
+    #expect(issue.series == "The Art of Moebius")
+    #expect(issue.volume == nil)
+    #expect(issue.number == nil)
+    #expect(issue.year == nil)
+    #expect(issue.publisher == nil)
+  }
+
+  @Test func testParseMovesTheBackOnlyInTheMainTitle() {
+    let issue = cleaner.parse("Metabaron, The - The Proto-Guardianess 008 (2023)")
+    #expect(issue.series == "The Metabaron - The Proto-Guardianess")
+    #expect(issue.number == "8")
+  }
+
+  @Test func testParseReadsANumberWithoutItsLeadingZerosKeepingADecimal() {
+    #expect(cleaner.parse("Saga 012 (2013)").number == "12")
+    #expect(cleaner.parse("Saga 000 (2012)").number == "0")
+    #expect(cleaner.parse("Amazing Spider-Man 699.1 (2013)").number == "699.1")
+    #expect(cleaner.parse("Epic Graphic Novel - Moebius 000.5 (1963)").number == "0.5")
+    #expect(cleaner.parse("World-Class Comics #1").number == "1")
+    #expect(cleaner.parse("2dartist - #066 (2011)").number == "66")
+  }
+
+  @Test func testParseKeepsANumberWithLettersInTheSeries() {
+    let issue = cleaner.parse("Fantastic Four 005AU (2013)")
+    #expect(issue.series == "Fantastic Four 005AU")
+    #expect(issue.number == nil)
+  }
+
+  @Test func testParseKeepsAVolumeWithADecimalInTheSeries() {
+    let issue = cleaner.parse("Barb Wire - Ace of Spades v01.5 001 (1996)")
+    #expect(issue.series == "Barb Wire - Ace of Spades v01.5")
+    #expect(issue.volume == nil)
+    #expect(issue.number == "1")
+  }
+
+  @Test func testParseReadsThePublisherFromSquareBrackets() {
+    let issue = cleaner.parse("Bug Wars - The Coming of the Wardoom [Image] 001 (2026)")
+    #expect(issue.series == "Bug Wars - The Coming of the Wardoom")
+    #expect(issue.publisher == "Image")
+  }
+
+  @Test func testParseKeepsTheRestOfTheNameInTheSeries() {
+    #expect(cleaner.parse("Saga @Adult 001 (2012)").series == "Saga @Adult")
+    #expect(cleaner.parse("Hood (David M. Willis), The").series == "The Hood (David M. Willis)")
+    #expect(cleaner.parse("Saga [Image] [Digital] 001 (2012)").series == "Saga [Digital]")
+    #expect(cleaner.parse("Danger Jane 01 @Adult [Bad Bug Midnight]").series == "Danger Jane 01 @Adult")
+  }
+
+  @Test func testParseGivesAnIssueWithNothingSetForAnEmptyName() {
+    let issue = cleaner.parse("")
+    #expect(issue.series == nil)
+    #expect(issue.number == nil)
+  }
+
+  @Test func testParseReadsAPublisherAsItsCanonicalName() {
+    let cleaner = ComicInfo.FilenameCleaner(publishers: ["Image"], publisherAliases: ["DC Comics": ["DC"]])
+    #expect(cleaner.parse("Saga [image] 001 (2012)").publisher == "Image")
+    #expect(cleaner.parse("Batman [dc] 001 (2016)").publisher == "DC Comics")
+    #expect(cleaner.parse("Spawn [Todd] 001 (1992)").publisher == "Todd")
+  }
+
+  @Test func testParseReadsANameCleanedFirst() {
+    let cleaner = ComicInfo.FilenameCleaner(publishers: ["Image"], publisherAliases: ["DC Comics": ["DC"]])
+    let issue = cleaner.parse(cleaner.clean("The Metabarons Vol. 1 Othon (2011) (Image)"))
+    #expect(issue.series == "The Metabarons Othon")
+    #expect(issue.volume == 1)
+    #expect(issue.year == 2011)
+    #expect(issue.publisher == "Image")
+  }
+
+  @Test func testParseReadsBackWhatAFilenameTemplateWrites() {
+    let template = "{series:sort} v{volume:2} {number:3} ({year})"
+    let names = [
+      "Sandman, The v02 001 (1989)",
+      "Saga 001 (2012)",
+      "Amazing Spider-Man 699.1 (2013)",
+      "Barb Wire - Ace of Spades v01.5 001 (1996)",
+      "Art of Moebius, The",
+    ]
+
+    for name in names {
+      #expect(cleaner.parse(name).filename(template: template) == name)
+    }
+  }
 }
