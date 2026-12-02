@@ -94,7 +94,7 @@ Represents a comic book issue with all metadata.
 
 ## Methods
 
-- `filename(template: String) -> String` - A file name (no extension) from a template such as `{series} #{number} ({year})`; tokens are listed in `Issue.filenameTokens`, `{number:3}` zero-pads the issue number to three digits, and `{volume:2}` the volume to two
+- `filename(template: String) -> String` - A file name (no extension) from a template such as `{series} #{number} ({year})`; tokens are listed in `Issue.filenameTokens`, `{number:3}` zero-pads the issue number to three digits, and `{volume:2}` the volume to two; `{series:sort}` is the series with a leading "The" moved to the end (`Sandman, The`), and a `v` right before a missing `{volume}` is left out
 - `pageType(at: Int) -> PageType` - The type of the page image at that index; `.story` if it has no `<Page>` entry
 - `settingPageType(_: PageType, at: Int) -> Issue` - Copy with that page image given the type; its entry keeps its other details, and a page with no entry gets one
 - `rearrangingPages(_: [Int?]) -> Issue` - Copy with `pages` and `pageCount` updated after page images were reordered, deleted or added; each element is the image's previous index, or nil if new

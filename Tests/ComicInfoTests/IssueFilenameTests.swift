@@ -86,6 +86,18 @@ struct IssueFilenameTests {
     #expect(issue.filename(template: "{series} v{volume:2} {number:3}") == "Batman v Superman 001")
   }
 
+  @Test func testSeriesSortMovesALeadingTheToTheEnd() {
+    let sortedTemplate = "{series:sort} v{volume:2} {number:3} ({year})"
+    let theSandman = ComicInfo.Issue(number: "1", series: "The Sandman", volume: 2, year: 1989)
+    let saga = ComicInfo.Issue(number: "1", series: "Saga", year: 2012)
+    let withSubtitle = ComicInfo.Issue(number: "1", series: "The Batman - The Long Halloween")
+
+    #expect(theSandman.filename(template: sortedTemplate) == "Sandman, The v02 001 (1989)")
+    #expect(saga.filename(template: sortedTemplate) == "Saga 001 (2012)")
+    #expect(withSubtitle.filename(template: "{series:sort}") == "Batman, The - The Long Halloween")
+    #expect(theSandman.filename(template: "{series} = {series:sort}") == "The Sandman = Sandman, The")
+  }
+
   @Test func testAWidthOnAnyOtherTokenIsLeftAlone() {
     let issue = ComicInfo.Issue(number: "1", volume: 2, year: 2012)
     #expect(issue.filename(template: "{year:6}") == "{year:6}")

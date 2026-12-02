@@ -22,6 +22,12 @@ extension ComicInfo.Issue {
   /// ```
   /// The width is from 1 to 99. `{volume:2}` pads the volume the same way: `v{volume:2}` gives `v02`.
   ///
+  /// Write `{series:sort}` for the series to sort by, with a leading "The" moved to the end
+  /// (see `ComicInfo.SeriesName.sorted`):
+  /// ```swift
+  /// issue.filename(template: "{series:sort} v{volume:2} {number:3} ({year})")  // "Sandman, The v02 001 (1989)"
+  /// ```
+  ///
   /// The result has no file extension. A value the issue lacks is left out, along with decoration
   /// that would be left empty around it: `Saga # ()` becomes `Saga`, and so does `Saga v{volume}`
   /// for an issue with no volume. A `v` inside a value is kept. `/` and `:` in a value become
@@ -35,6 +41,8 @@ extension ComicInfo.Issue {
     var name = volume.isEmpty ? Self.withoutVolumePrefix(template) : template
     name = Self.filling("number", with: filenameValue(for: "number"), in: name)
     name = Self.filling("volume", with: volume, in: name)
+    name = name.replacingOccurrences(
+      of: "{series:sort}", with: ComicInfo.SeriesName(filenameValue(for: "series")).sorted)
     for token in Self.filenameTokens {
       name = name.replacingOccurrences(of: "{\(token)}", with: filenameValue(for: token))
     }
