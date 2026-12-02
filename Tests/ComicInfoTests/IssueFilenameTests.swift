@@ -71,6 +71,21 @@ struct IssueFilenameTests {
     #expect(issue.filename(template: "{volume:0}") == "{volume:0}")
   }
 
+  @Test func testTheVBeforeAMissingVolumeIsLeftOut() {
+    let volumeTemplate = "{series} v{volume:2} {number:3} ({year})"
+    #expect(ComicInfo.Issue(number: "1", series: "Saga", year: 2012).filename(template: volumeTemplate) == "Saga 001 (2012)")
+    #expect(
+      ComicInfo.Issue(number: "1", series: "Saga", volume: 2, year: 2012).filename(template: volumeTemplate)
+        == "Saga v02 001 (2012)"
+    )
+    #expect(ComicInfo.Issue(series: "Saga").filename(template: "{series} v{volume}") == "Saga")
+  }
+
+  @Test func testAVThatIsPartOfAValueIsKept() {
+    let issue = ComicInfo.Issue(number: "1", series: "Batman v Superman")
+    #expect(issue.filename(template: "{series} v{volume:2} {number:3}") == "Batman v Superman 001")
+  }
+
   @Test func testAWidthOnAnyOtherTokenIsLeftAlone() {
     let issue = ComicInfo.Issue(number: "1", volume: 2, year: 2012)
     #expect(issue.filename(template: "{year:6}") == "{year:6}")
