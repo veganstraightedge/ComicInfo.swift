@@ -39,6 +39,16 @@ if let read = try await sources.issue(at: url) {
 }
 ```
 
+## Keeping what's fetched
+
+A source can take a `ComicInfo.ResponseRecorder`, and hands it each response its database answers with, as the database sent it, to keep:
+
+```swift
+let metron = Metron(token: token, userAgent: "MyApp/1.0", recorder: recorder)
+```
+
+Only responses read without error are handed over, and a URL is handed over without its API key. [ComicInfoLocal.swift](https://github.com/veganstraightedge/ComicInfoLocal.swift) keeps them on disk and is a source itself, read with no network.
+
 ## Credit
 
 Every database asks that what is shown from it credits and links to it. Show `source.name`, linked to `source.homeURL`, wherever its data appears.
@@ -52,3 +62,4 @@ Conform to `ComicInfo.MetadataSource`:
 - `matches(for:)`: search, map each result to a `Match`, and return them `ranked(for:)` the issue.
 - `issue(for:)`: fetch the match's issue and map everything known onto a `ComicInfo.Issue`. Leave unknown fields `nil`.
 - `issue(at:)`, optionally: recognize the database's own issue page URLs and read the issue from one, or return `nil`. Without it, a source reads no URLs.
+- A `recorder:` argument, optionally: hand it each response read without error, with its URL as asked for but without any API key.
