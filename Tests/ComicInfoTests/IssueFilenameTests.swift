@@ -63,9 +63,17 @@ struct IssueFilenameTests {
     #expect(ComicInfo.Issue(series: "Saga").filename(template: "{series} #{number:3}") == "Saga")
   }
 
+  @Test func testVolumeCanBeZeroPaddedToAWidth() {
+    let issue = ComicInfo.Issue(number: "1", series: "Saga", volume: 2, year: 2012)
+    #expect(issue.filename(template: "{series} v{volume:2} {number:3}") == "Saga v02 001")
+    #expect(issue.filename(template: "{volume:1}") == "2")
+    #expect(issue.filename(template: "{volume} {volume:3}") == "2 002")
+    #expect(issue.filename(template: "{volume:0}") == "{volume:0}")
+  }
+
   @Test func testAWidthOnAnyOtherTokenIsLeftAlone() {
-    let issue = ComicInfo.Issue(number: "1", volume: 2)
-    #expect(issue.filename(template: "{volume:2}") == "{volume:2}")
+    let issue = ComicInfo.Issue(number: "1", volume: 2, year: 2012)
+    #expect(issue.filename(template: "{year:6}") == "{year:6}")
     #expect(issue.filename(template: "{number:x}") == "{number:x}")
     #expect(issue.filename(template: "{number:}") == "{number:}")
   }

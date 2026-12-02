@@ -20,7 +20,7 @@ extension ComicInfo.Issue {
   /// ```swift
   /// issue.filename(template: "{series} #{number:3}")  // "Saga #001", "Saga #001.5", "Saga #012AU"
   /// ```
-  /// The width is from 1 to 99 and works on `{number}` only.
+  /// The width is from 1 to 99. `{volume:2}` pads the volume the same way: `v{volume:2}` gives `v02`.
   ///
   /// The result has no file extension. A value the issue lacks is left out, along with decoration
   /// that would be left empty around it: `Saga # ()` becomes `Saga`. `/` and `:` in a value become
@@ -31,6 +31,7 @@ extension ComicInfo.Issue {
   /// - Returns: The file name, which is empty when the issue has none of the values asked for.
   public func filename(template: String) -> String {
     var name = Self.filling("number", with: filenameValue(for: "number"), in: template)
+    name = Self.filling("volume", with: filenameValue(for: "volume"), in: name)
     for token in Self.filenameTokens {
       name = name.replacingOccurrences(of: "{\(token)}", with: filenameValue(for: token))
     }
