@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-02
+
+### Added
+
+- **`ComicInfo.ResponseRecorder`**: what a `MetadataSource` hands each response its database answers with, to keep, such as on disk to read again with no network. Only responses read without error are handed over, and URLs without their API keys. It's the Swift counterpart of the Ruby adapters' `recorder:`.
+
 ## [1.11.0] - 2026-11-28
 
 ### Added
