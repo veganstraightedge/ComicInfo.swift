@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-02
+
 ### Added
 
 - **`{volume:2}` in `Issue.filename(template:)`**: pads the volume with zeros to that many digits, as `{number:3}` does the issue number (`v02`).
