@@ -63,9 +63,44 @@ struct IssueFilenameTests {
     #expect(ComicInfo.Issue(series: "Saga").filename(template: "{series} #{number:3}") == "Saga")
   }
 
+  @Test func testVolumeCanBeZeroPaddedToAWidth() {
+    let issue = ComicInfo.Issue(number: "1", series: "Saga", volume: 2, year: 2012)
+    #expect(issue.filename(template: "{series} v{volume:2} {number:3}") == "Saga v02 001")
+    #expect(issue.filename(template: "{volume:1}") == "2")
+    #expect(issue.filename(template: "{volume} {volume:3}") == "2 002")
+    #expect(issue.filename(template: "{volume:0}") == "{volume:0}")
+  }
+
+  @Test func testTheVBeforeAMissingVolumeIsLeftOut() {
+    let volumeTemplate = "{series} v{volume:2} {number:3} ({year})"
+    #expect(ComicInfo.Issue(number: "1", series: "Saga", year: 2012).filename(template: volumeTemplate) == "Saga 001 (2012)")
+    #expect(
+      ComicInfo.Issue(number: "1", series: "Saga", volume: 2, year: 2012).filename(template: volumeTemplate)
+        == "Saga v02 001 (2012)"
+    )
+    #expect(ComicInfo.Issue(series: "Saga").filename(template: "{series} v{volume}") == "Saga")
+  }
+
+  @Test func testAVThatIsPartOfAValueIsKept() {
+    let issue = ComicInfo.Issue(number: "1", series: "Batman v Superman")
+    #expect(issue.filename(template: "{series} v{volume:2} {number:3}") == "Batman v Superman 001")
+  }
+
+  @Test func testSeriesSortMovesALeadingTheToTheEnd() {
+    let sortedTemplate = "{series:sort} v{volume:2} {number:3} ({year})"
+    let theSandman = ComicInfo.Issue(number: "1", series: "The Sandman", volume: 2, year: 1989)
+    let saga = ComicInfo.Issue(number: "1", series: "Saga", year: 2012)
+    let withSubtitle = ComicInfo.Issue(number: "1", series: "The Batman - The Long Halloween")
+
+    #expect(theSandman.filename(template: sortedTemplate) == "Sandman, The v02 001 (1989)")
+    #expect(saga.filename(template: sortedTemplate) == "Saga 001 (2012)")
+    #expect(withSubtitle.filename(template: "{series:sort}") == "Batman, The - The Long Halloween")
+    #expect(theSandman.filename(template: "{series} = {series:sort}") == "The Sandman = Sandman, The")
+  }
+
   @Test func testAWidthOnAnyOtherTokenIsLeftAlone() {
-    let issue = ComicInfo.Issue(number: "1", volume: 2)
-    #expect(issue.filename(template: "{volume:2}") == "{volume:2}")
+    let issue = ComicInfo.Issue(number: "1", volume: 2, year: 2012)
+    #expect(issue.filename(template: "{year:6}") == "{year:6}")
     #expect(issue.filename(template: "{number:x}") == "{number:x}")
     #expect(issue.filename(template: "{number:}") == "{number:}")
   }

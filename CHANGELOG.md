@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-02
+
+### Added
+
+- **`{volume:2}` in `Issue.filename(template:)`**: pads the volume with zeros to that many digits, as `{number:3}` does the issue number (`v02`).
+- **`{series:sort}` in `Issue.filename(template:)`**: the series to sort by, with a leading "The" moved to the end, so `{series:sort} v{volume:2} {number:3} ({year})` gives `Sandman, The v02 001 (1989)`.
+- **`ComicInfo.FilenameCleaner`**: `clean(_:)` turns a comic's file base name into the canonical form `Series, The v02 001 (2012)`: the series with a leading "The" moved to the end, then the volume, issue number and year, each only when the name has one. On the way, `(ADULT)` becomes `@Adult`, underscores become spaces, spaces inside brackets and before commas go, a publisher in parentheses or one of its aliases goes in square brackets as its canonical name, a month and year or a range of years becomes the start year, `Vol. 2` or `Volume 2` becomes `v02`, and the `tags` are removed, in any case, except the `exceptions`. A number with a decimal, such as `699.1`, is kept together. It's the counterpart of the Ruby gem's `ComicInfo::FilenameCleaner`.
+- **`FilenameCleaner.parse(_:)`**: the `Issue` a cleaned file name describes, with its series (`Sandman, The` read as `The Sandman`), volume, number without leading zeros (`001` is `1`, `000.5` is `0.5`), year, and the publisher in its first `[Publisher]`, by canonical name. Filling `{series:sort} v{volume:2} {number:3} ({year})` from the issue gives the name back.
+- **`ComicInfo.SeriesName`**: a series name to sort by, with a leading "The" moved to the end (`sorted`, `Batman, The - Year One`), and back (`natural`, `The Batman - Year One`). A subtitle after ` - ` keeps its own "The".
+
+### Changed
+
+- **`Issue.filename(template:)` leaves out a `v` written right before `{volume}`** when the issue has no volume, as it does empty decoration: `{series} v{volume:2} {number:3} ({year})` gives `Saga 001 (2012)`. A `v` inside a value, as in "Batman v Superman", is kept.
+
 ## [1.12.0] - 2026-12-02
 
 ### Added

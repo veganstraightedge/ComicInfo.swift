@@ -36,7 +36,7 @@ Add the following to your `Package.swift` file:
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/veganstraightedge/ComicInfo.swift.git", from: "1.12.0")
+  .package(url: "https://github.com/veganstraightedge/ComicInfo.swift.git", from: "1.13.0")
 ]
 ```
 
@@ -55,12 +55,15 @@ Or add it through Xcode:
 - [Error Handling](doc/error-handling.md)
 - [Creating Issues Programmatically](doc/creating-issues.md)
 - [Looking Up Details in Online Databases](doc/metadata-sources.md)
+- [Naming, Cleaning and Reading File Names](doc/file-names.md)
 
 ## API Reference
 
 - [`ComicInfo` (namespace + loading)](doc/api-comicinfo.md)
 - [`ComicInfo.Issue`](doc/api-issue.md)
 - [`ComicInfo.Page`](doc/api-page.md)
+- [`ComicInfo.FilenameCleaner`](doc/api-filename-cleaner.md)
+- [`ComicInfo.SeriesName`](doc/api-series-name.md)
 - [Enums](doc/api-enums.md)
 - [Error Types](doc/api-errors.md)
 

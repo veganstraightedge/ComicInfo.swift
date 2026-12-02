@@ -20,21 +20,40 @@ extension ComicInfo.Issue {
   /// ```swift
   /// issue.filename(template: "{series} #{number:3}")  // "Saga #001", "Saga #001.5", "Saga #012AU"
   /// ```
-  /// The width is from 1 to 99 and works on `{number}` only.
+  /// The width is from 1 to 99. `{volume:2}` pads the volume the same way: `v{volume:2}` gives `v02`.
+  ///
+  /// Write `{series:sort}` for the series to sort by, with a leading "The" moved to the end
+  /// (see `ComicInfo.SeriesName.sorted`):
+  /// ```swift
+  /// issue.filename(template: "{series:sort} v{volume:2} {number:3} ({year})")  // "Sandman, The v02 001 (1989)"
+  /// ```
   ///
   /// The result has no file extension. A value the issue lacks is left out, along with decoration
-  /// that would be left empty around it: `Saga # ()` becomes `Saga`. `/` and `:` in a value become
+  /// that would be left empty around it: `Saga # ()` becomes `Saga`, and so does `Saga v{volume}`
+  /// for an issue with no volume. A `v` inside a value is kept. `/` and `:` in a value become
   /// `-`, since they cannot be part of a file name. Anything else in the template, including a
   /// `{name}` that is not one of `filenameTokens`, is kept as written.
   ///
   /// - Parameter template: Text containing `{name}` tokens from `filenameTokens`.
   /// - Returns: The file name, which is empty when the issue has none of the values asked for.
   public func filename(template: String) -> String {
-    var name = Self.filling("number", with: filenameValue(for: "number"), in: template)
+    let volume = filenameValue(for: "volume")
+    var name = volume.isEmpty ? Self.withoutVolumePrefix(template) : template
+    name = Self.filling("number", with: filenameValue(for: "number"), in: name)
+    name = Self.filling("volume", with: volume, in: name)
+    name = name.replacingOccurrences(
+      of: "{series:sort}", with: ComicInfo.SeriesName(filenameValue(for: "series")).sorted)
     for token in Self.filenameTokens {
       name = name.replacingOccurrences(of: "{\(token)}", with: filenameValue(for: token))
     }
     return Self.tidied(name)
+  }
+
+  /// Drops the `v` written right before a volume token, for an issue with no volume:
+  /// `Saga v{volume}` would otherwise leave `Saga v`.
+  static func withoutVolumePrefix(_ template: String) -> String {
+    let prefix = /\bv(?=\{volume(:\d{1,2})?\})/.wordBoundaryKind(.simple).asciiOnlyDigits()
+    return template.replacing(prefix, with: "")
   }
 
   /// Fills in each `{token:width}` with `value` padded to that width, leaving one whose width is
